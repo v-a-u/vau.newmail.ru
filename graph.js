@@ -178,7 +178,7 @@
       this.zoom=1;
     }
     resize() { const rect=this.canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const dpr=Math.min(window.devicePixelRatio||1,2);
-      const changed=Math.abs(rect.width-this.width)>30||Math.abs(rect.height-this.height)>30;this.width=rect.width;this.height=rect.height;if(changed)this.fit();this.canvas.width=Math.round(rect.width*dpr);this.canvas.height=Math.round(rect.height*dpr);this.ctx.setTransform(dpr,0,0,dpr,0,0);this.render(); }
+      const changed=Math.abs(rect.width-this.width)>30||Math.abs(rect.height-this.height)>30;this.width=rect.width;this.height=rect.height;if(changed)this.fit();this.canvas.width=Math.round(rect.width*dpr);this.canvas.height=Math.round(rect.height*dpr);this.ctx.setTransform(dpr,0,0,dpr,0,0);this.render(true); }
     drawNode(n,p,depth) {
       const c=this.ctx,{w,h,font}=this.dimensions(n,p),x=p.x-w/2,y=p.y-h/2,sel=n===this.selected;
       n.screen={...p,w,h}; if(!p.visible)return;
@@ -197,8 +197,15 @@
       if(!n.wireframe){c.fillStyle=fill;c.fillRect(x,y,w,h);} if(n.type===1||sel||n.wireframe){c.strokeStyle=border;c.strokeRect(x+.5,y+.5,Math.max(0,w-1),Math.max(0,h-1));}
       c.font=`${font}px Arial`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=text;c.fillText(n.label,p.x,p.y,w-2>0?w-2:1);
     }
-    render() {
-      const c=this.ctx;c.fillStyle=this.settings.motley?'#8a8aca':'#8080c0';c.fillRect(0,0,this.width,this.height);
+    render(clearBuffer=false) {
+      const c=this.ctx;
+      // GraphPanel.update(): Motley skips background clearing, accumulating
+      // the original graph's trails in the same offscreen image. A newly
+      // allocated/resized canvas must still receive its initial background.
+      if(clearBuffer||!this.settings.motley){
+        c.save();c.setTransform(1,0,0,1,0,0);
+        c.fillStyle='#8080c0';c.fillRect(0,0,this.canvas.width,this.canvas.height);c.restore();
+      }
       if(!this.nodes.length)return;
       if(this.nodes.length>1000){this.renderLarge();return;}
       const sorted=[...this.nodes].sort((a,b)=>a.z-b.z),min=sorted[0].z,max=sorted.at(-1).z,range=max-min+1;
