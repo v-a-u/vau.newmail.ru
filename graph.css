@@ -29,6 +29,10 @@
 .maintbl > tbody > tr > .leftcol,
 .maintbl > tbody > tr > .navcol { width: 1px; white-space: nowrap; }
 .toprow > .leftcol > table { width: 100%; }
+.toprow table[width="468"] { overflow: hidden; border-radius: 10px; background: transparent; }
+.toprow td[height="60"] { padding: 0; border-radius: 10px; background: #5656bc url("banner-photo-tinted.jpg") center / cover no-repeat; }
+.toprow td[height="60"] > font,
+.toprow td[height="60"] > br { display: none; }
 
 .maintbl > tbody > tr > .rightcol,
 .maintbl > tbody > tr > .view { width: auto; }
