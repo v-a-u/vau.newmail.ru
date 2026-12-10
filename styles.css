@@ -1,6 +1,6 @@
 ﻿:root {
     color-scheme: light;
-    --page: #7676dc;
+    --page: #7777d6;
     --surface: #c8c9e2;
     --ink: #20264d;
     --muted: #737c9a;
@@ -23,7 +23,7 @@ body {
     margin: 0;
     min-height: 100vh;
     background: var(--page);
-    color: var(--ink);
+    color: #ffffff;
     font: 15px/1.55 "Segoe UI", Arial, sans-serif;
 }
 
@@ -60,14 +60,14 @@ a:focus-visible {
 .maintbl > tbody > tr.toprow > td {
     height: 92px;
     padding: 14px 22px;
-    border-bottom: 1px solid rgba(255, 255, 255, .35);
+    border-bottom: 1px solid rgba(255, 255, 255, .8);
     vertical-align: middle;
 }
 
 .maintbl > tbody > tr.toprow > .leftcol {
     width: 220px !important;
-    border-right: 1px solid rgba(255, 255, 255, .35);
-    background: #242a5c;
+    border-right: 1px solid rgba(255, 255, 255, .8);
+    background: #08080b;
     color: #ffffff;
     text-align: left;
 }
@@ -111,8 +111,10 @@ a:focus-visible {
 }
 
 .toprow > .rightcol > table > tbody > tr > td:first-child {
-    font-size: 17px;
     white-space: nowrap;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -.02em;
 }
 
 .maintbl > tbody > tr:nth-child(2) {
@@ -123,8 +125,8 @@ a:focus-visible {
     width: 220px !important;
     padding: 20px 14px;
     vertical-align: top;
-    background: #5656bc;
-    border-right: 1px solid rgba(255, 255, 255, .35);
+    background: #5555b8;
+    border-right: 1px solid rgba(255, 255, 255, .8);
     color: #ffffff;
     text-align: left;
 }
@@ -166,16 +168,20 @@ a:focus-visible {
 }
 
 .link2 {
-    background: rgba(255, 255, 255, .18);
-    color: #ffffff;
+    background: #3d3d86;
+    color: #fff;
     font-weight: 700;
+}
+
+.link2 a {
+    color: #ffe000;
 }
 
 .linktxt {
     padding-top: 15px !important;
     padding-bottom: 3px !important;
     background: transparent;
-    color: #d7d9ff;
+    color: #08080b;
     font-size: 11px !important;
     font-weight: 700;
     letter-spacing: .08em;
@@ -194,7 +200,7 @@ a:focus-visible {
     padding: 0;
     vertical-align: top;
     background: transparent;
-    color: var(--ink);
+    color: #ffffff;
     text-align: left;
 }
 
@@ -214,8 +220,8 @@ a:focus-visible {
 }
 
 .sublinkbg {
-    background: transparent;
-    color: var(--ink);
+    background: var(--page);
+    color: #ffffff;
     text-align: left;
 }
 
@@ -249,29 +255,30 @@ a:focus-visible {
 }
 
 .sublink1 {
-    background: var(--surface);
-    color: #4a5276;
+    border-color: rgba(255, 255, 255, .35);
+    background: transparent;
+    color: #ffffff;
 }
 
 .sublink1 a {
-    color: #4a5276;
+    color: #ffffff;
 }
 
 .sublink2 {
-    border-color: var(--accent);
-    background: var(--accent);
+    border-color: #7777d6;
+    background: #3d3d86;
     color: #ffffff;
 }
 
 .sublinktext {
     background: var(--surface);
-    color: var(--ink);
+    color: #ffffff;
     text-align: center;
 }
 
 .view {
     background: transparent;
-    color: var(--ink);
+    color: #ffffff;
     text-align: left;
 }
 
@@ -365,6 +372,8 @@ a:focus-visible {
 
     .maintbl > tbody > tr.toprow > .leftcol {
         width: 100% !important;
+        border-right: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, .8);
     }
 
     .toprow > .rightcol > table > tbody > tr {
@@ -375,7 +384,7 @@ a:focus-visible {
         width: 100% !important;
         padding: 10px 14px;
         border-right: 0;
-        border-bottom: 1px solid var(--line);
+        border-bottom: 1px solid rgba(255, 255, 255, .8);
     }
 
     .navcol table table > tbody {

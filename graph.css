@@ -206,9 +206,9 @@
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    background-color: #3c458e;
+    background-color: #5555b8;
     background-image:
-        linear-gradient(90deg, #3c458e 0%, #3c458e 24%, rgba(60, 69, 142, .9) 34%, rgba(60, 69, 142, .55) 49%, rgba(60, 69, 142, .2) 65%, transparent 82%),
+        linear-gradient(90deg, #5555b8 0%, #5555b8 24%, rgba(85, 85, 184, .9) 34%, rgba(85, 85, 184, .55) 49%, rgba(85, 85, 184, .2) 65%, transparent 82%),
         url("header-network.jpg");
     background-position: center;
     background-repeat: no-repeat;
@@ -229,7 +229,7 @@ body * {
 @media (max-width: 760px) {
     .maintbl > tbody > tr.toprow > .rightcol {
         background-image:
-            linear-gradient(90deg, #3c458e 0%, #3c458e 45%, rgba(60, 69, 142, .9) 62%, rgba(60, 69, 142, .45) 82%, transparent 100%),
+            linear-gradient(90deg, #5555b8 0%, #5555b8 45%, rgba(85, 85, 184, .9) 62%, rgba(85, 85, 184, .45) 82%, transparent 100%),
             url("header-network.jpg");
         background-position: center, 0% center;
     }
