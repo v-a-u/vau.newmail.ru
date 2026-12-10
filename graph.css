@@ -1,0 +1,22 @@
+/* AWT-inspired controls; the archived site stylesheet is unchanged. */
+.archive-missing { color: #d3d3ee; cursor: default; }
+.vau-graph { width: 480px; max-width: 100%; margin: 0 auto; color: #000; background: #c0c0c0; font: 12px Arial, sans-serif; text-align: left; box-sizing: border-box; border: 1px solid #444; }
+.vau-graph canvas { display: block; width: 100%; height: auto; aspect-ratio: 480 / 270; background: #8080c0; touch-action: none; cursor: crosshair; outline: none; }
+.vau-graph canvas:focus-visible { outline: 2px solid #ffff80; outline-offset: -2px; }
+.vau-toolbar { display: flex; align-items: center; gap: 4px; padding: 3px; min-height: 23px; box-sizing: border-box; }
+.vau-status { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 2px 3px; }
+.vau-graph button { font: inherit; color: #000; background: #d4d4d4; border: 2px outset #ddd; border-radius: 0; padding: 3px 7px; cursor: pointer; white-space: nowrap; }
+.vau-graph button:active { border-style: inset; }
+.vau-settings { padding: 8px; border-top: 1px solid #777; background: #c0c0c0; }
+.vau-settings[hidden] { display: none; }
+.vau-settings-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px 8px; margin: 6px 0; }
+.vau-settings-grid label { display: flex; align-items: center; gap: 3px; }
+.vau-settings-grid input[type=checkbox] { margin: 2px; accent-color: #5656bc; }
+.vau-settings-numbers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 8px 0; }
+.vau-settings-numbers label { display: flex; flex-direction: column; gap: 3px; }
+.vau-settings-numbers input { font: inherit; width: 100%; box-sizing: border-box; }
+.vau-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.vau-settings small { display: block; margin-top: 7px; line-height: 1.35; }
+.vau-graph:fullscreen { width: 100%; height: 100%; display: flex; flex-direction: column; background: #8080c0; border: 0; }
+.vau-graph:fullscreen canvas { flex: 1; min-height: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.vau-graph:fullscreen .vau-toolbar { background: #c0c0c0; }

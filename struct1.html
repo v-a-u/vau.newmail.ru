@@ -1,14 +1,17 @@
+<!doctype html>
 <!-- file name: 'struct1.html'-->
 <html>
   
   <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=windows-1251">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="robots" content="index, follow">
     <meta name="keywords" content="java, applet, java applet, java applets, Java Applet, creative, 3D, 3d, three dimension, web design, web, design, software, developer, development, vau, VAU, banner, viewer, game, game applet, chess, chess applet, CHESS APPLET, chess game, web chess, net chess, www chess, crack, ulkov, asp, lotus, html, cgi, php, perl, internet, free, hardcore, live, show, vau.hotmail.ru, vau.newmail.ru, vau.ru.ru, Ulkov, vau@mail.com, vau@mail.ru, new, NEW, 2001, amaizing, wonderful, Lotus Notes, R5, SQL, JDBC, Microsoft, Intel, Word, Excel, Kodex, Codex, 1C, 1S, icq, mail, photo, pic, jpeg, mp3, mpeg, mp4, video, audio">
     <meta name="description" content="Java applets by VAU (vau@mail.ru): [3D Structure Viewer Applet] [Chess Applet] [Picture Blur Applet] [Zooming Banner Applet] [Paint Applet] To see more applets follow links on this page">
     <meta name="author" content="VAU">
     <link rel="stylesheet" href="styles.css" type="text/css">
     <title>Java Applets By VAU: 3D Structure Viewer (Structure #1)</title>
+  <link rel="stylesheet" href="graph.css">
+    <script defer src="graph.js"></script>
   </head>
   
   <body topmargin="0" leftmargin="0" marginwidth="0" marginheight="0" bottommargin="0" rightmargin="0">
@@ -54,13 +57,13 @@
           
               <tr>
                 <td class="link1">
-                  <a href="wheel1.html">Wheel Of Fortune</a>
+                  <span class="archive-missing" title="Not included in the original archive: wheel1.html">Wheel Of Fortune</span>
                 </td>
               </tr>
           
               <tr>
                 <td class="link1">
-                  <a href="chess1.html">Chess</a>
+                  <span class="archive-missing" title="Not included in the original archive: chess1.html">Chess</span>
                 </td>
               </tr>
           
@@ -72,19 +75,19 @@
           
               <tr>
                 <td class="link1">
-                  <a href="app1.html">Paint &amp; Blur</a>
+                  <span class="archive-missing" title="Not included in the original archive: app1.html">Paint &amp; Blur</span>
                 </td>
               </tr>
           
               <tr>
                 <td class="link1">
-                  <a href="app2.html">Picture Blur</a>
+                  <span class="archive-missing" title="Not included in the original archive: app2.html">Picture Blur</span>
                 </td>
               </tr>
           
               <tr>
                 <td class="link1">
-                  <a href="app3.html">Zooming Banner</a>
+                  <span class="archive-missing" title="Not included in the original archive: app3.html">Zooming Banner</span>
                 </td>
               </tr>
           
@@ -210,21 +213,7 @@
                       </div>
                       <br>
                       <div class="viewapplet">
-											  <applet code="Graph.class" archive="Graph.jar" width="480" height="300">
-	<param name="edges" value="1joe-1spoon,1joe-1food,1joe-1dog,1joe-1tea,1joe-1cat,1joe-1table,1table-6plate,6plate-1food,1food-1mouse,1food-1dog,1mouse-1cat,1table-1cup,1cup-1tea,1dog-1cat,1cup-1spoon,1plate-1fork,1dog-2flea1,1dog-2flea2,2flea1-2flea2/10,1plate-1knive,1VAU-1knive,1VAU-2jam,2jam-1spoon"/>
-	<param name="center" value="1joe"/>
-	<param name="dissipation" value="2"/>
-	<param name="repelation" value="5"/>
-	<param name="flexibility" value="10"/>
-	<param name="default_length" value="60"/>
-	<param name="distance" value="300"/>
-	<param name="aspect" value="1.25"/>
-	<param name="framed" value="0"/>
-	<param name="canset" value="1"/>
-	<param name="demo" value="1"/>
-	<param name="turn" value="1"/>
-	<param name="dotted" value="1"/>
-</applet>
+											  <div class="vau-graph" aria-label="Interactive 3D structure"><script type="application/json" class="graph-parameters">{"edges": "1joe-1spoon,1joe-1food,1joe-1dog,1joe-1tea,1joe-1cat,1joe-1table,1table-6plate,6plate-1food,1food-1mouse,1food-1dog,1mouse-1cat,1table-1cup,1cup-1tea,1dog-1cat,1cup-1spoon,1plate-1fork,1dog-2flea1,1dog-2flea2,2flea1-2flea2/10,1plate-1knive,1VAU-1knive,1VAU-2jam,2jam-1spoon", "center": "1joe", "dissipation": "2", "repelation": "5", "flexibility": "10", "default_length": "60", "distance": "300", "aspect": "1.25", "framed": "0", "canset": "1", "demo": "1", "turn": "1", "dotted": "1", "archive": "Graph.jar", "width": 480, "height": 300, "structure": 1}</script><noscript>Enable JavaScript to view this structure.</noscript></div>
                       </div>
                       <br>
                       <div class="viewcontrols">
@@ -240,7 +229,7 @@
 	</tr>
 	<tr valign="TOP">
 		<td align="right">with CTRL or ALT or SHIFT = </td>
-		<td>select and toggle node attributes</td>
+		<td>CTRL: toggle fixed / connect nodes; SHIFT: toggle wireframe; ALT: change type</td>
 	</tr>
 	<tr valign="TOP">
 		<td align="right">click on empty space = </td>
@@ -289,6 +278,9 @@
 	<tr valign="TOP">
 		<td align="right">+ / - = </td>
 		<td>node size</td>
+	</tr>
+	<tr valign="TOP"><td align="right">mouse wheel = </td><td>zoom</td></tr>
+	<tr valign="TOP"><td align="right">Space = </td><td>pause / resume</td>
 	</tr>
 </table>
                       </div>
