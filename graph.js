@@ -222,9 +222,25 @@
           c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.setLineDash([]);
         }this.drawNode(n,projected.get(n),(n.z-min)/range);}
     }
+    sphereSprites(bands) {
+      // Render each depth band's lighting only once, then reuse the transparent
+      // sprite at any projected radius (including zoom and full-screen).
+      if(this.ballSprites?.length===bands)return this.ballSprites;
+      const size=128,r=size/2-1,center=size/2;
+      this.ballSprites=Array.from({length:bands},(_,i)=>{
+        const sprite=document.createElement('canvas');sprite.width=sprite.height=size;
+        const c=sprite.getContext('2d'),tone=Math.sqrt((i+.5)/bands);
+        const g=c.createRadialGradient(center-r*.3,center-r*.35,0,center,center,r);
+        g.addColorStop(0,'#fff');g.addColorStop(.35,'#d6d6f1');
+        g.addColorStop(1,rgb(45+60*tone,45+60*tone,75+95*tone));
+        c.fillStyle=g;c.beginPath();c.arc(center,center,r,0,Math.PI*2);c.fill();
+        return sprite;
+      });
+      return this.ballSprites;
+    }
     renderLarge() {
-      // Batch paths into depth bands rather than issuing tens of thousands of strokes.
-      // Preserve exact perspective and picking, simplify tiny balls to flat discs.
+      // Batch edges into depth bands and reuse shaded sphere sprites for nodes.
+      // Preserve the large-graph projected ball sizes and picking geometry.
       const c=this.ctx,bands=16;
       let min=Infinity,max=-Infinity;for(const n of this.nodes){min=Math.min(min,n.z);max=Math.max(max,n.z);}
       const range=max-min+1,band=z=>Math.min(bands-1,Math.max(0,Math.floor((z-min)/range*bands)));
@@ -240,6 +256,7 @@
         if(e.a===this.selected||e.b===this.selected){highlight.push(e);continue;}
         lines[band((e.a.z+e.b.z)/2)].push(e);
       }
+      const sprites=this.settings.noBalls?null:this.sphereSprites(bands);
       c.lineWidth=.65;c.setLineDash(this.settings.dotted?[1,3]:[]);
       const path=edges=>{c.beginPath();for(const e of edges){const a=e.a.screen,b=e.b.screen;c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);}c.stroke();};
       for(let i=0;i<bands;i++){
@@ -248,7 +265,18 @@
           if(this.settings.stress){const groups=[[],[],[]];for(const e of lines[i]){const d=Math.abs(Math.hypot(e.a.x-e.b.x,e.a.y-e.b.y,e.a.z-e.b.z)-e.len);groups[d<10?0:d<20?1:2].push(e);}for(let j=0;j<3;j++){c.strokeStyle=['#151515','#ffafaf','#ff2525'][j];if(groups[j].length)path(groups[j]);}}
           else {c.globalAlpha=.72;c.strokeStyle=rgb(154+55*depth,154+55*depth,220+35*depth);path(lines[i]);c.globalAlpha=1;}
         }
-        if(points[i].length){c.beginPath();for(const n of points[i]){const p=n.screen,r=p.w/2;if(p.x+r<0||p.y+r<0||p.x-r>this.width||p.y-r>this.height)continue;c.moveTo(p.x+r,p.y);c.arc(p.x,p.y,r,0,Math.PI*2);}c.fillStyle=rgb(150+85*depth,150+85*depth,205+50*depth);c.fill();}
+        if(points[i].length){
+          const sprite=sprites[i];
+          // Include the sprite's one-pixel transparent margin so its visible
+          // radius matches the projected ball and existing hit test.
+          const pad=sprite.width/(sprite.width-2);
+          for(const n of points[i]){
+            const p=n.screen,r=p.w/2;
+            if(p.x+r<0||p.y+r<0||p.x-r>this.width||p.y-r>this.height)continue;
+            const d=p.w*pad;
+            c.drawImage(sprite,p.x-d/2,p.y-d/2,d,d);
+          }
+        }
       }
       c.setLineDash([]);c.lineWidth=1;if(highlight.length){c.strokeStyle='#ffffaa';path(highlight);}
       special.sort((a,b)=>a.z-b.z);for(const n of special)this.drawNode(n,n.screen,(n.z-min)/range);
