@@ -1,0 +1,163 @@
+﻿BODY
+{
+    COLOR: #5656bc;
+    BACKGROUND-COLOR: #ffffff
+}
+A:link
+{
+    COLOR: #ffffff
+}
+A:visited
+{
+    COLOR: #e0e0e0
+}
+A:active
+{
+    COLOR: #ffffff
+}
+A:link IMG
+{
+    BORDER-RIGHT: 0px;
+    BORDER-TOP: 0px;
+    BORDER-LEFT: 0px;
+    BORDER-BOTTOM: 0px
+}
+A:visited IMG
+{
+    BORDER-RIGHT: 0px;
+    BORDER-TOP: 0px;
+    BORDER-LEFT: 0px;
+    BORDER-BOTTOM: 0px
+}
+A:active IMG
+{
+    BORDER-RIGHT: 0px;
+    BORDER-TOP: 0px;
+    BORDER-LEFT: 0px;
+    BORDER-BOTTOM: 0px
+}
+.maintbl
+{
+    BACKGROUND-COLOR: #ffffff
+}
+.toprow
+{
+    BACKGROUND-COLOR: #ffffff
+}
+.botrow
+{
+    BACKGROUND-COLOR: #ffffff
+}
+.leftcol
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 20px;
+    COLOR: #ffffff;
+    BACKGROUND-COLOR: #000000;
+    TEXT-ALIGN: right
+}
+.rightcol
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 20px;
+    WIDTH: auto;
+    COLOR: #bcbc56;
+    BACKGROUND-COLOR: #5656bc;
+    TEXT-ALIGN: left
+}
+.navcol
+{
+    FONT-WEIGHT: normal;
+    FONT-SIZE: 16px;
+    BACKGROUND: #5656bc;
+    COLOR: #5656bc;
+    TEXT-ALIGN: right
+}
+.link1
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 16px;
+    BACKGROUND: #6666cc;
+    COLOR: #000000;
+    TEXT-ALIGN: right
+}
+.link2
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 16px;
+    BACKGROUND: #7676dc;
+    COLOR: #fcfc96;
+    TEXT-ALIGN: right
+}
+.linktxt
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 16px;
+    BACKGROUND: #6666cc;
+    COLOR: #000000;
+    TEXT-ALIGN: left
+}
+.GBlink1
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 16px;
+    BACKGROUND: #6666cc;
+    COLOR: #000000;
+    TEXT-ALIGN: center
+}
+.GBlink2
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 16px;
+    BACKGROUND: #7676dc;
+    COLOR: #000000;
+    TEXT-ALIGN: center
+}
+.view
+{
+    FONT-WEIGHT: normal;
+    FONT-SIZE: 16px;
+    BACKGROUND: #7676dc;
+    COLOR: #000000;
+    TEXT-ALIGN: left
+}
+.viewheader
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 28px;
+    COLOR: #FFFFFF;
+    TEXT-ALIGN: left
+    
+}
+.sublinkbg
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 16px;
+    BACKGROUND: #5656bc;
+    COLOR: #000000;
+    TEXT-ALIGN: center
+}
+.sublink1
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 16px;
+    BACKGROUND: #6666cc;
+    COLOR: #000000;
+    TEXT-ALIGN: center
+}
+.sublink2
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 16px;
+    BACKGROUND: #7676dc;
+    COLOR: #fcfc96;
+    TEXT-ALIGN: center
+}
+.sublinktext
+{
+    FONT-WEIGHT: bold;
+    FONT-SIZE: 16px;
+    BACKGROUND: #6666cc;
+    COLOR: #000000;
+    TEXT-ALIGN: center
+}
