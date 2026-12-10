@@ -39,10 +39,6 @@ struct1.html … struct9.html — архивные страницы с ориг�
 graph.js — общий исходный код реализации на JavaScript (без библиотек).
 graph.css — оформление нового виджета; styles.css — исходный CSS сайта.
 index.html — входная страница.
-banner-photo-tinted.jpg — обрезанная и тонированная версия фотографии
-banner-photo.jpg — исходное фото заката автора Joshua Fuller с Wikimedia Commons,
-лицензия CC0 1.0: https://commons.wikimedia.org/wiki/File:Leigh-on-Sea_beach_sunset_(Unsplash).jpg
-
 Реконструкция
 -------------
 Алгоритм основан на анализе байт-кода GraphPanel.relax(), Graph.init(),
