@@ -33,7 +33,25 @@
       this.nodes.push(n); return n;
     }
     parse() {
-      this.nodes=[]; this.edges=[]; const map=new Map();
+      this.nodes=[]; this.edges=[];
+      if(this.params.cube_side) {
+        const side=this.params.cube_side,len=numeric(this.params,'default_length',30),mid=(side-1)/2;
+        const at=(x,y,z)=>this.nodes[(x*side+y)*side+z];
+        for(let x=0;x<side;x++)for(let y=0;y<side;y++)for(let z=0;z<side;z++) {
+          const n=this.makeNode(`${x+1},${y+1},${z+1}`,2);
+          n.x=(x-mid)*len;n.y=(y-mid)*len;n.z=(z-mid)*len;
+        }
+        // Each old cubic lattice lists every neighbor pair twice. Use one edge
+        // with double spring strength to preserve that convention without duplicate drawing.
+        for(let x=0;x<side;x++)for(let y=0;y<side;y++)for(let z=0;z<side;z++){
+          const a=at(x,y,z);
+          if(x+1<side)this.edges.push({a,b:at(x+1,y,z),len,weight:2});
+          if(y+1<side)this.edges.push({a,b:at(x,y+1,z),len,weight:2});
+          if(z+1<side)this.edges.push({a,b:at(x,y,z+1),len,weight:2});
+        }
+        return;
+      }
+      const map=new Map();
       const get=(token)=>{ const id=token.slice(1); if(!map.has(id))map.set(id,this.makeNode(id,+token[0])); return map.get(id); };
       let len=numeric(this.params,'default_length',30);
       // Java uses StringTokenizer, keeps the most recent explicit /length, and identifies nodes by label.
@@ -50,7 +68,12 @@
       this.parse();
       // For the two regular cubic lattices the original labels encode x,y,z.
       // Seed their intended geometry instead of starting from an entirely random cloud.
-      if([4,6].includes(this.params.structure)) {
+      if(this.params.cube_side) {
+        this.rotate(.48,.65,.1);
+        // Pre-relax the generated lattice before fitting its expanded bounds.
+        for(let i=0;i<32;i++)this.relax();
+        this.accumulator=0;this.lastPhysics=performance.now();
+      } else if([4,6].includes(this.params.structure)) {
         const side=this.params.structure===4?4:6; const len=numeric(this.params,'default_length',30);
         for(const n of this.nodes) { const v=n.id.split('').map(Number); [n.x,n.y,n.z]=v.map(x=>(x-(side+1)/2)*len); }
         this.rotate(.48,.65,.1);
@@ -86,11 +109,12 @@
       const {flexibility,repelation,dissipation}=this.settings;
       // Edge spring: (restLength - currentLength)/(currentLength * flexibility).
       for(const e of this.edges){const a=e.a,b=e.b,x=b.x-a.x,y=b.y-a.y,z=b.z-a.z;const len=Math.hypot(x,y,z); if(len<1e-8)continue;
-        const f=(e.len-len)/(len*flexibility),dx=x*f,dy=y*f,dz=z*f;
+        const f=(e.len-len)*(e.weight||1)/(len*flexibility),dx=x*f,dy=y*f,dz=z*f;
         b.dx+=dx;b.dy+=dy;b.dz+=dz;a.dx-=dx;a.dy-=dy;a.dz-=dz;
       }
       // Original repulsion: sum r / |r|^3 for neighbors within 400, then normalize to repelation.
-      for(const a of this.nodes){let x=0,y=0,z=0;for(const b of this.nodes){if(a===b)continue;const dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,r2=dx*dx+dy*dy+dz*dz;
+      if(repelation!==0 && this.nodes.length>1000)this.repelTree(repelation);
+      else if(repelation!==0)for(const a of this.nodes){let x=0,y=0,z=0;for(const b of this.nodes){if(a===b)continue;const dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,r2=dx*dx+dy*dy+dz*dz;
           if(r2<1e-12){x+=rand(1);y+=rand(1);z+=rand(1);}else if(r2<160000){const k=1/(r2*Math.sqrt(r2));x+=dx*k;y+=dy*k;z+=dz*k;}}
         const len=Math.hypot(x,y,z);if(len>0){const f=repelation/len;a.dx+=x*f;a.dy+=y*f;a.dz+=z*f;}}
       for(const n of this.nodes){if(n.fixed||this.drag?.node===n){n.dx=n.dy=n.dz=0;continue;}
@@ -99,6 +123,41 @@
         // Keep singular camera coordinates and extreme numerical divergence out of the browser renderer.
         if(![n.x,n.y,n.z,n.dx,n.dy,n.dz].every(Number.isFinite)||Math.max(Math.abs(n.x),Math.abs(n.y),Math.abs(n.z))>100000){n.x=rand(100);n.y=rand(100);n.z=rand(20);n.dx=n.dy=n.dz=0;}
       }
+    }
+    repelTree(strength) {
+      const nodes=this.nodes,cutoff2=160000,theta2=3.24;
+      let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+      for(const n of nodes){x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);z0=Math.min(z0,n.z);x1=Math.max(x1,n.x);y1=Math.max(y1,n.y);z1=Math.max(z1,n.z);}
+      function build(items,x,y,z,h,depth) {
+        let mx=0,my=0,mz=0;for(const n of items){mx+=n.x;my+=n.y;mz+=n.z;}
+        const count=items.length,t={x,y,z,h,mx:mx/count,my:my/count,mz:mz/count,count,children:null,items:null};
+        if(count<=12||depth>=18||h<1e-5){t.items=items;return t;}
+        const groups=Array.from({length:8},()=>[]);
+        for(const n of items)groups[(n.x>=x?1:0)|(n.y>=y?2:0)|(n.z>=z?4:0)].push(n);
+        const q=h/2;t.children=[];
+        for(let i=0;i<8;i++)if(groups[i].length)t.children.push(build(groups[i],x+(i&1?q:-q),y+(i&2?q:-q),z+(i&4?q:-q),q,depth+1));
+        return t;
+      }
+      const tree=build(nodes,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,Math.max(x1-x0,y1-y0,z1-z0)/2+1e-6,0);
+      let ax,ay,az,fx,fy,fz,current;
+      function visit(t) {
+        const cx=Math.abs(ax-t.x),cy=Math.abs(ay-t.y),cz=Math.abs(az-t.z),h=t.h;
+        const nx=Math.max(0,cx-h),ny=Math.max(0,cy-h),nz=Math.max(0,cz-h);
+        if(nx*nx+ny*ny+nz*nz>=cutoff2)return;
+        const dx=ax-t.mx,dy=ay-t.my,dz=az-t.mz,r2=dx*dx+dy*dy+dz*dz;
+        if(r2>1e-12 && (cx>h||cy>h||cz>h) && 4*h*h<theta2*r2){
+          // Barnes-Hut approximation: distant cells act at their center of mass.
+          // Approximate the cutoff for accepted cells by their center of mass.
+          {
+            if(r2<cutoff2){const k=t.count/(r2*Math.sqrt(r2));fx+=dx*k;fy+=dy*k;fz+=dz*k;}return;
+          }
+        }
+        if(t.children){for(const child of t.children)visit(child);return;}
+        for(const b of t.items){if(b===current)continue;const x=ax-b.x,y=ay-b.y,z=az-b.z,d=x*x+y*y+z*z;
+          if(d<1e-12){fx+=rand(1);fy+=rand(1);fz+=rand(1);}else if(d<cutoff2){const k=1/(d*Math.sqrt(d));fx+=x*k;fy+=y*k;fz+=z*k;}}
+      }
+      for(const a of nodes){if(a.fixed||this.drag?.node===a)continue;current=a;ax=a.x;ay=a.y;az=a.z;fx=fy=fz=0;visit(tree);
+        const len=Math.hypot(fx,fy,fz);if(len>0){const f=strength/len;a.dx+=fx*f;a.dy+=fy*f;a.dz+=fz*f;}}
     }
     project(n) {
       // Original xyPanel perspective: k = distance / (2 * distance - z).
@@ -141,6 +200,7 @@
     render() {
       const c=this.ctx;c.fillStyle=this.settings.motley?'#8a8aca':'#8080c0';c.fillRect(0,0,this.width,this.height);
       if(!this.nodes.length)return;
+      if(this.nodes.length>1000){this.renderLarge();return;}
       const sorted=[...this.nodes].sort((a,b)=>a.z-b.z),min=sorted[0].z,max=sorted.at(-1).z,range=max-min+1;
       const projected=new Map(this.nodes.map(n=>[n,this.project(n)]));
       // Draw the edge before its nearer endpoint, like the applet's depth-ordered painter.
@@ -153,13 +213,47 @@
           c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.setLineDash([]);
         }this.drawNode(n,projected.get(n),(n.z-min)/range);}
     }
+    renderLarge() {
+      // Batch paths into depth bands rather than issuing tens of thousands of strokes.
+      // Preserve exact perspective and picking, simplify tiny balls to flat discs.
+      const c=this.ctx,bands=16;
+      let min=Infinity,max=-Infinity;for(const n of this.nodes){min=Math.min(min,n.z);max=Math.max(max,n.z);}
+      const range=max-min+1,band=z=>Math.min(bands-1,Math.max(0,Math.floor((z-min)/range*bands)));
+      const points=Array.from({length:bands},()=>[]),lines=Array.from({length:bands},()=>[]),special=[],highlight=[];
+      for(const n of this.nodes){const p=this.project(n),r=clamp(4*n.size*p.k,0.5,60);
+        n.screen={...p,w:2*r,h:2*r};
+        if(!p.visible)continue;
+        if(n===this.selected||n.toolTipped||n.fixed||n.wireframe||n.type!==2){special.push(n);continue;}
+        if(!this.settings.noBalls)points[band(n.z)].push(n);
+      }
+      if(!this.settings.noEdges)for(const e of this.edges){const a=e.a.screen,b=e.b.screen;if(!a.visible||!b.visible)continue;
+        if((a.x<0&&b.x<0)||(a.y<0&&b.y<0)||(a.x>this.width&&b.x>this.width)||(a.y>this.height&&b.y>this.height))continue;
+        if(e.a===this.selected||e.b===this.selected){highlight.push(e);continue;}
+        lines[band((e.a.z+e.b.z)/2)].push(e);
+      }
+      c.lineWidth=.65;c.setLineDash(this.settings.dotted?[1,3]:[]);
+      const path=edges=>{c.beginPath();for(const e of edges){const a=e.a.screen,b=e.b.screen;c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);}c.stroke();};
+      for(let i=0;i<bands;i++){
+        const depth=(i+.5)/bands;
+        if(lines[i].length){
+          if(this.settings.stress){const groups=[[],[],[]];for(const e of lines[i]){const d=Math.abs(Math.hypot(e.a.x-e.b.x,e.a.y-e.b.y,e.a.z-e.b.z)-e.len);groups[d<10?0:d<20?1:2].push(e);}for(let j=0;j<3;j++){c.strokeStyle=['#151515','#ffafaf','#ff2525'][j];if(groups[j].length)path(groups[j]);}}
+          else {c.globalAlpha=.72;c.strokeStyle=rgb(154+55*depth,154+55*depth,220+35*depth);path(lines[i]);c.globalAlpha=1;}
+        }
+        if(points[i].length){c.beginPath();for(const n of points[i]){const p=n.screen,r=p.w/2;if(p.x+r<0||p.y+r<0||p.x-r>this.width||p.y-r>this.height)continue;c.moveTo(p.x+r,p.y);c.arc(p.x,p.y,r,0,Math.PI*2);}c.fillStyle=rgb(150+85*depth,150+85*depth,205+50*depth);c.fill();}
+      }
+      c.setLineDash([]);c.lineWidth=1;if(highlight.length){c.strokeStyle='#ffffaa';path(highlight);}
+      special.sort((a,b)=>a.z-b.z);for(const n of special)this.drawNode(n,n.screen,(n.z-min)/range);
+    }
     loop(now) {
       const elapsed=Math.min(80,now-this.lastTime);this.lastTime=now;this.accumulator+=elapsed;
       if(!this.paused && !document.hidden) {
-        let count=0;while(this.accumulator>=15 && count++<4){this.accumulator-=15;this.relax();
+        const large=this.nodes.length>1000;
+        let count=0;while(this.accumulator>=15 && count++<(large?1:4)){
+          const dt=large?Math.min(this.accumulator,80):15;this.accumulator=large?0:this.accumulator-15;
+          if(!large)this.relax();else if(now-(this.lastPhysics||0)>=100){this.relax();this.lastPhysics=performance.now();}
           if(this.settings.random){for(const n of this.nodes)if(!n.fixed&&Math.random()<.03){n.x+=rand(10);n.y+=rand(10);n.z+=rand(10);}}
           if(this.settings.follow&&!this.drag){const center=this.centroid();this.cameraX=center.x;this.cameraY=center.y;this.cameraZ=center.z;}
-          if(this.settings.turn&&!this.drag)this.rotate(.003,.012,.0015);
+          if(this.settings.turn&&!this.drag){const t=dt/15;this.rotate(.003*t,.012*t,.0015*t);}
           if(this.settings.stopOut&&!this.drag){const outside=this.nodes.some(n=>{const p=this.project(n);return !p.visible||p.x<0||p.x>this.width||p.y<0||p.y>this.height;});if(outside)this.fit();}
         }
       }else this.accumulator=0;
