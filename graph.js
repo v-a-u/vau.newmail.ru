@@ -357,7 +357,7 @@
       else if(e.key==='Escape'){if(this.drag?.node&&this.drag.moved){Object.assign(this.drag.node,this.drag.origin);this.drag=null;}this.selected=null;}
       else if(e.key==='Delete'||e.key==='Backspace'){this.deleteSelected();}
       else if(e.key==='Enter'){this.editSelected();}
-      else if(/^[1-6]$/.test(e.key)){if(n)n.type=+e.key;}
+      else if(/^[1-6]$/.test(e.key)){for(const t of targets)t.type=+e.key;}
       else if(e.key==='+'||e.key==='='){for(const t of targets)t.size=clamp(t.size*1.05,.2,10);}
       else if(e.key==='-'){for(const t of targets)t.size=clamp(t.size/1.05,.2,10);}
       else if(e.key==='ArrowLeft')this.shift(-step,0,0,targets);else if(e.key==='ArrowRight')this.shift(step,0,0,targets);
