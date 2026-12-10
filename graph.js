@@ -169,9 +169,17 @@
       const d=2*this.distance-z,near=.05*this.distance,k=this.distance/Math.max(near,d);
       return {x:this.width/2+(n.x-this.cameraX)*k,y:this.height/2+(n.y-this.cameraY)*k,k,visible:d>near};
     }
+    ballDimensions(n,p) {
+      // Both renderers use the same projected diameter and clipping limits.
+      const diameter=15*n.size*p.k;
+      return {w:clamp(diameter,4,350),h:clamp(diameter,4,200)};
+    }
     dimensions(n,p) {
-      const c=this.ctx;const font=clamp(12*n.size*p.k,9,50);c.font=`${font}px Arial`;const w=n.type===2?15*n.size*p.k:c.measureText(n.label).width+Math.max(6,10*n.size*p.k);
-      const h=n.type===2?15*n.size*p.k:font+Math.max(4,6*n.size*p.k);return{w:clamp(w,4,350),h:clamp(h,4,200),font};
+      const font=clamp(12*n.size*p.k,9,50);
+      if(n.type===2)return {...this.ballDimensions(n,p),font};
+      const c=this.ctx;c.font=`${font}px Arial`;
+      const w=c.measureText(n.label).width+Math.max(6,10*n.size*p.k);
+      const h=font+Math.max(4,6*n.size*p.k);return{w:clamp(w,4,350),h:clamp(h,4,200),font};
     }
     fit() { const c=this.centroid();this.cameraX=c.x;this.cameraY=c.y;this.cameraZ=c.z;this.panX=0;this.panY=0;
       let max=1;for(const n of this.nodes)max=Math.max(max,Math.hypot(n.x-c.x,n.y-c.y,n.z-c.z));
@@ -241,13 +249,13 @@
     }
     renderLarge() {
       // Batch edges into depth bands and reuse shaded sphere sprites for nodes.
-      // Preserve the large-graph projected ball sizes and picking geometry.
+      // Match the exact renderer's projected ball sizes and picking geometry.
       const c=this.ctx,bands=16;
       let min=Infinity,max=-Infinity;for(const n of this.nodes){min=Math.min(min,n.z);max=Math.max(max,n.z);}
       const range=max-min+1,band=z=>Math.min(bands-1,Math.max(0,Math.floor((z-min)/range*bands)));
       const points=Array.from({length:bands},()=>[]),lines=Array.from({length:bands},()=>[]),special=[],highlight=[];
-      for(const n of this.nodes){const p=this.project(n),r=clamp(4*n.size*p.k,0.5,60);
-        n.screen={...p,w:2*r,h:2*r};
+      for(const n of this.nodes){const p=this.project(n);
+        n.screen={...p,...this.ballDimensions(n,p)};
         if(!p.visible)continue;
         if(n===this.selected||n.toolTipped||n.fixed||n.wireframe||n.type!==2){special.push(n);continue;}
         if(!this.settings.noBalls)points[band(n.z)].push(n);
@@ -258,13 +266,13 @@
         lines[band((e.a.z+e.b.z)/2)].push(e);
       }
       const sprites=this.settings.noBalls?null:this.sphereSprites(bands);
-      c.lineWidth=.65;c.setLineDash(this.settings.dotted?[1,3]:[]);
+      c.lineWidth=1;c.setLineDash(this.settings.dotted?[1,3]:[]);
       const path=edges=>{c.beginPath();for(const e of edges){const a=e.a.screen,b=e.b.screen;c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);}c.stroke();};
       for(let i=0;i<bands;i++){
         const depth=(i+.5)/bands;
         if(lines[i].length){
           if(this.settings.stress){const groups=[[],[],[]];for(const e of lines[i]){const d=Math.abs(Math.hypot(e.a.x-e.b.x,e.a.y-e.b.y,e.a.z-e.b.z)-e.len);groups[d<10?0:d<20?1:2].push(e);}for(let j=0;j<3;j++){c.strokeStyle=['#151515','#ffafaf','#ff2525'][j];if(groups[j].length)path(groups[j]);}}
-          else {c.globalAlpha=.72;c.strokeStyle=rgb(154+55*depth,154+55*depth,220+35*depth);path(lines[i]);c.globalAlpha=1;}
+          else {c.strokeStyle=rgb(154+55*depth,154+55*depth,220+35*depth);path(lines[i]);}
         }
         if(points[i].length){
           const sprite=sprites[i];
@@ -272,10 +280,10 @@
           // radius matches the projected ball and existing hit test.
           const pad=sprite.width/(sprite.width-2);
           for(const n of points[i]){
-            const p=n.screen,r=p.w/2;
-            if(p.x+r<0||p.y+r<0||p.x-r>this.width||p.y-r>this.height)continue;
-            const d=p.w*pad;
-            c.drawImage(sprite,p.x-d/2,p.y-d/2,d,d);
+            const p=n.screen,rx=p.w/2,ry=p.h/2;
+            if(p.x+rx<0||p.y+ry<0||p.x-rx>this.width||p.y-ry>this.height)continue;
+            const w=p.w*pad,h=p.h*pad;
+            c.drawImage(sprite,p.x-w/2,p.y-h/2,w,h);
           }
         }
       }
