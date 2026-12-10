@@ -22,7 +22,7 @@
 .vau-graph:fullscreen .vau-toolbar { background: #c0c0c0; }
 
 /* Non-interactive FPS overlay, measured from completed animation frames. */
-.vau-fps { position: absolute; z-index: 1; top: 5px; left: 5px; padding: 3px 5px; background: rgba(0,0,0,.68); color: #fff; font: bold 12px/1.2 monospace; font-variant-numeric: tabular-nums; pointer-events: none; user-select: none; }
+.vau-fps { position: absolute; z-index: 1; top: 5px; left: 5px; padding: 0; background: transparent; color: #fff; font: bold 12px/1.2 monospace; font-variant-numeric: tabular-nums; pointer-events: none; user-select: none; }
 .vau-fps[hidden] { display: none; }
 
 /* Keep the archived sidebar at the intrinsic width of its inner menu. */

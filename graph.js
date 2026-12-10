@@ -9,14 +9,14 @@
   const rgb = (r,g,b) => `rgb(${Math.round(clamp(r,0,255))},${Math.round(clamp(g,0,255))},${Math.round(clamp(b,0,255))})`;
   const rand = (size) => (Math.random()-.5)*size;
   const numeric = (p, key, fallback) => p[key] !== undefined && p[key] !== '' && Number.isFinite(+p[key]) ? +p[key] : fallback;
-  const flags = [ ['stress','Stress'], ['random','Random'], ['motley','Motley'], ['noEdges','No edges'], ['follow','Follow'], ['turn','Turn'], ['stopOut','Stop out'], ['fix','Fix'], ['noBalls','No balls'], ['dotted','Dotted'] ];
+  const flags = [ ['stress','Stress'], ['random','Random'], ['motley','Motley'], ['noEdges','No edges'], ['follow','Follow'], ['turn','Turn'], ['stopOut','Stop out'], ['fix','Fix'], ['noBalls','No balls'], ['dotted','Dotted'], ['optimization','Optimization'] ];
   class Viewer {
     constructor(host, params) {
       this.host=host; this.params=params; this.width=480; this.height=270;
       this.distance=500; // xyPanel.distance in Graph.zip. The HTML "distance" is unused in the compiled Graph.init().
       this.cameraDepth=2*this.distance; this.cameraX=0; this.cameraY=0; this.cameraZ=0;
       this.zoom=1; this.panX=0; this.panY=0; this.paused=false; this.selected=null; this.drag=null;
-      this.defaults={dissipation:numeric(params,'dissipation',2),repelation:numeric(params,'repelation',5),flexibility:numeric(params,'flexibility',10),stress:false,random:false,motley:false,noEdges:false,follow:false,turn:params.turn==='1',stopOut:false,fix:params.fix==='1',noBalls:false,dotted:params.dotted!=='0'};
+      this.defaults={dissipation:numeric(params,'dissipation',2),repelation:numeric(params,'repelation',5),flexibility:numeric(params,'flexibility',10),stress:false,random:false,motley:false,noEdges:false,follow:false,turn:params.turn==='1',stopOut:false,fix:params.fix==='1',noBalls:false,dotted:params.dotted!=='0',optimization:true};
       this.settings={...this.defaults}; this.nodes=[]; this.edges=[];
       this.canvas=document.createElement('canvas'); this.canvas.tabIndex=0; this.canvas.setAttribute('aria-label','3D graph. Use mouse or keyboard; settings below.');
       this.canvas.setAttribute('role','application'); this.ctx=this.canvas.getContext('2d');
@@ -106,6 +106,7 @@
         n.x=p.x+x1*cz-y1*sz;n.y=p.y+x1*sz+y1*cz;n.z=p.z+z2;
       }
     }
+    useOptimization() { return this.settings.optimization && this.nodes.length>=1000; }
     relax() {
       if(this.settings.fix||this.nodes.length===0)return;
       const {flexibility,repelation,dissipation}=this.settings;
@@ -115,7 +116,7 @@
         b.dx+=dx;b.dy+=dy;b.dz+=dz;a.dx-=dx;a.dy-=dy;a.dz-=dz;
       }
       // Original repulsion: sum r / |r|^3 for neighbors within 400, then normalize to repelation.
-      if(repelation!==0 && this.nodes.length>=1000)this.repelTree(repelation);
+      if(repelation!==0 && this.useOptimization())this.repelTree(repelation);
       else if(repelation!==0)for(const a of this.nodes){let x=0,y=0,z=0;for(const b of this.nodes){if(a===b)continue;const dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,r2=dx*dx+dy*dy+dz*dz;
           if(r2<1e-12){x+=rand(1);y+=rand(1);z+=rand(1);}else if(r2<160000){const k=1/(r2*Math.sqrt(r2));x+=dx*k;y+=dy*k;z+=dz*k;}}
         const len=Math.hypot(x,y,z);if(len>0){const f=repelation/len;a.dx+=x*f;a.dy+=y*f;a.dz+=z*f;}}
@@ -209,7 +210,7 @@
         c.fillStyle='#8080c0';c.fillRect(0,0,this.canvas.width,this.canvas.height);c.restore();
       }
       if(!this.nodes.length)return;
-      if(this.nodes.length>=1000){this.renderLarge();return;}
+      if(this.useOptimization()){this.renderLarge();return;}
       const sorted=[...this.nodes].sort((a,b)=>a.z-b.z),min=sorted[0].z,max=sorted.at(-1).z,range=max-min+1;
       const projected=new Map(this.nodes.map(n=>[n,this.project(n)]));
       // Draw the edge before its nearer endpoint, like the applet's depth-ordered painter.
@@ -284,7 +285,7 @@
     loop(now) {
       const elapsed=Math.min(80,now-this.lastTime);this.lastTime=now;this.accumulator+=elapsed;
       if(!this.paused && !document.hidden) {
-        const large=this.nodes.length>=1000;
+        const large=this.useOptimization();
         let count=0;while(this.accumulator>=15 && count++<(large?1:4)){
           const dt=large?Math.min(this.accumulator,80):15;this.accumulator=large?0:this.accumulator-15;
           if(!large)this.relax();else if(now-(this.lastPhysics||0)>=100){this.relax();this.lastPhysics=performance.now();}
@@ -366,11 +367,11 @@
     togglePause(){this.paused=!this.paused;this.pauseButton.textContent=this.paused?'Resume':'Pause';}
     makeSettings(){const panel=document.createElement('div');panel.className='vau-settings';panel.hidden=true;this.settingsPanel=panel;this.inputs={};
       const options=document.createElement('div');options.className='vau-settings-grid';
-      for(const [key,label] of flags){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.addEventListener('change',()=>this.settings[key]=i.checked);l.append(i,document.createTextNode(label));options.append(l);this.inputs[key]=i;}
+      for(const [key,label] of flags){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.addEventListener('change',()=>{this.settings[key]=i.checked;if(key==='optimization'){this.accumulator=0;this.lastPhysics=performance.now();}});if(key==='optimization')l.title='For graphs with 1000 or more nodes: approximate repulsion, reduced physics rate and batched rendering. Turning it off can be very slow.';l.append(i,document.createTextNode(label));options.append(l);this.inputs[key]=i;}
       const nums=document.createElement('div');nums.className='vau-settings-numbers';for(const [key,label,min,max] of [['dissipation','Dissipation',1,100],['repelation','Repelation',0,100],['flexibility','Flexibility',.5,1000]]){const l=document.createElement('label'),i=document.createElement('input');i.type='number';i.min=min;i.max=max;i.step='any';i.addEventListener('change',()=>{if(i.value!==''&&Number.isFinite(+i.value))this.settings[key]=clamp(+i.value,min,max);i.value=this.settings[key];});l.append(document.createTextNode(label),i);nums.append(l);this.inputs[key]=i;}
       const actions=document.createElement('div');actions.className='vau-actions';
       actions.append(this.button('Scramble',()=>{for(const n of this.nodes){n.x=rand(200);n.y=rand(140);n.z=rand(140);n.dx=n.dy=n.dz=0;}this.fit();}),this.button('Z = 0',()=>{for(const n of this.nodes){n.z=0;n.dz=0;}}),this.button('Line up',()=>{this.nodes.forEach((n,i)=>{n.x=(i%15-7)*22;n.y=(Math.floor(i/15)-(Math.ceil(this.nodes.length/15)-1)/2)*22;n.z=0;n.dx=n.dy=n.dz=0;});this.fit();}),this.button('Add node',()=>this.addNode()),this.button('Edit node',()=>this.editSelected()),this.button('Delete node',()=>this.deleteSelected()),this.button('Reset',()=>this.reset()));
-      const hint=document.createElement('small');hint.textContent='Ctrl-click connects/disconnects the previous selection (or toggles fixed); Shift-click toggles wireframe; Alt-click changes type. Right-drag horizontally moves along Z. Alt-drag rotates X/Y; Alt-right-drag rotates Z (on empty space). Double-click a ball to toggle its label. Fix stops forces; Pause also stops rotation. Wheel moves along Z; F toggles FPS.';
+      const hint=document.createElement('small');hint.textContent='Ctrl-click connects/disconnects the previous selection (or toggles fixed); Shift-click toggles wireframe; Alt-click changes type. Right-drag horizontally moves along Z. Alt-drag rotates X/Y; Alt-right-drag rotates Z (on empty space). Double-click a ball to toggle its label. Fix stops forces; Pause also stops rotation. Wheel moves along Z; F toggles FPS. Optimization accelerates graphs with 1000+ nodes; disabling it may greatly reduce FPS.';
       panel.append(options,nums,actions,hint);this.host.append(panel);}
     syncSettings(){for(const [key,i] of Object.entries(this.inputs||{})){if(i.type==='checkbox')i.checked=this.settings[key];else i.value=this.settings[key];}if(this.pauseButton)this.pauseButton.textContent=this.paused?'Resume':'Pause';}
     updateStatus(){if(this.status){this.status.textContent=this.selected?`${this.selected.label}${this.selected.fixed?' (fixed)':''}`:`${this.nodes.length} nodes, ${this.edges.length} edges`;this.status.title=this.status.textContent;}}
