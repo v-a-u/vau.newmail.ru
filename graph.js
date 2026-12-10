@@ -14,13 +14,16 @@
     constructor(host, params) {
       this.host=host; this.params=params; this.width=480; this.height=270;
       this.distance=500; // xyPanel.distance in Graph.zip. The HTML "distance" is unused in the compiled Graph.init().
-      this.cameraDepth=.75*this.distance; this.cameraX=0; this.cameraY=0; this.cameraZ=0;
+      this.cameraDepth=2*this.distance; this.cameraX=0; this.cameraY=0; this.cameraZ=0;
       this.zoom=1; this.panX=0; this.panY=0; this.paused=false; this.selected=null; this.drag=null;
       this.defaults={dissipation:numeric(params,'dissipation',2),repelation:numeric(params,'repelation',5),flexibility:numeric(params,'flexibility',10),stress:false,random:false,motley:false,noEdges:false,follow:false,turn:params.turn==='1',stopOut:false,fix:params.fix==='1',noBalls:false,dotted:params.dotted!=='0'};
       this.settings={...this.defaults}; this.nodes=[]; this.edges=[];
       this.canvas=document.createElement('canvas'); this.canvas.tabIndex=0; this.canvas.setAttribute('aria-label','3D graph. Use mouse or keyboard; settings below.');
       this.canvas.setAttribute('role','application'); this.ctx=this.canvas.getContext('2d');
-      this.host.append(this.canvas); this.makeToolbar(); this.makeSettings(); this.reset(); this.bindEvents();
+      this.host.append(this.canvas);
+      this.fpsDisplay=document.createElement('span');this.fpsDisplay.className='vau-fps';this.fpsDisplay.textContent='FPS: --';this.host.append(this.fpsDisplay);
+      this.fpsFrames=0;this.fpsStart=null;
+      this.makeToolbar(); this.makeSettings(); this.reset(); this.bindEvents();
       this.resizeObserver=new ResizeObserver(()=>this.resize()); this.resizeObserver.observe(this.canvas); this.resize();
       this.lastTime=performance.now(); this.accumulator=0; this.lastStatus=0;
       this.loop=this.loop.bind(this); requestAnimationFrame(this.loop);
@@ -67,6 +70,17 @@
       const rot=(x,y,z)=>{let y1=y*cx-z*sx,z1=y*sx+z*cx;let x1=x*cy+z1*sy,z2=z1*cy-x*sy;return [x1*cz-y1*sz,x1*sz+y1*cz,z2];};
       for(const n of this.nodes){const v=rot(n.x-p.x,n.y-p.y,n.z-p.z);[n.x,n.y,n.z]=[v[0]+p.x,v[1]+p.y,v[2]+p.z];[n.dx,n.dy,n.dz]=rot(n.dx,n.dy,n.dz);}
     }
+    // GraphPanel.Turn3D: yaw, then pitch (positive toward screen Y), then roll.
+    // The old mouse handler uses the centroid captured at mouse-down.
+    turnOriginal(ax,ay,az,p=this.centroid()) {
+      const sx=Math.sin(ax),cx=Math.cos(ax),sy=Math.sin(ay),cy=Math.cos(ay),sz=Math.sin(az),cz=Math.cos(az);
+      for(const n of this.nodes){
+        const x=n.x-p.x,y=n.y-p.y,z=n.z-p.z;
+        const x1=x*cy+z*sy,z1=z*cy-x*sy;
+        const y1=y*cx+z1*sx,z2=z1*cx-y*sx;
+        n.x=p.x+x1*cz-y1*sz;n.y=p.y+x1*sz+y1*cz;n.z=p.z+z2;
+      }
+    }
     relax() {
       if(this.settings.fix||this.nodes.length===0)return;
       const {flexibility,repelation,dissipation}=this.settings;
@@ -87,8 +101,11 @@
       }
     }
     project(n) {
-      const d=this.cameraDepth-(n.z-this.cameraZ); const k=this.distance/Math.max(50,d)*this.zoom;
-      return {x:this.width/2+this.panX+(n.x-this.cameraX)*k,y:this.height/2+this.panY+(n.y-this.cameraY)*k,k,visible:d>30};
+      // Original xyPanel perspective: k = distance / (2 * distance - z).
+      // Fit changes the initial camera origin, not an independent screen scale.
+      const z=n.z-this.cameraZ+2*this.distance-this.cameraDepth;
+      const d=2*this.distance-z,near=.05*this.distance,k=this.distance/Math.max(near,d);
+      return {x:this.width/2+(n.x-this.cameraX)*k,y:this.height/2+(n.y-this.cameraY)*k,k,visible:d>near};
     }
     dimensions(n,p) {
       const c=this.ctx;const font=clamp(12*n.size*p.k,9,50);c.font=`${font}px Arial`;const w=n.type===2?15*n.size*p.k:c.measureText(n.label).width+Math.max(6,10*n.size*p.k);
@@ -96,10 +113,10 @@
     }
     fit() { const c=this.centroid();this.cameraX=c.x;this.cameraY=c.y;this.cameraZ=c.z;this.panX=0;this.panY=0;
       let max=1;for(const n of this.nodes)max=Math.max(max,Math.hypot(n.x-c.x,n.y-c.y,n.z-c.z));
-      // Fit the projected bounding sphere, allowing for rotation and keeping perspective stable.
-      this.cameraDepth=Math.max(.75*this.distance,max*2.5);
-      const projectedRadius=this.distance*max/Math.sqrt(this.cameraDepth*this.cameraDepth-max*max);
-      this.zoom=clamp(Math.min(this.width,this.height)*.40/(projectedRadius+6),.08,4);
+      // Solve for the camera distance that fits the bounding sphere in perspective.
+      const radius=Math.max(1,Math.min(this.width,this.height)*.40-6);
+      this.cameraDepth=Math.max(max+.1*this.distance,Math.hypot(max,this.distance*max/radius));
+      this.zoom=1;
     }
     resize() { const rect=this.canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const dpr=Math.min(window.devicePixelRatio||1,2);
       const changed=Math.abs(rect.width-this.width)>30||Math.abs(rect.height-this.height)>30;this.width=rect.width;this.height=rect.height;if(changed)this.fit();this.canvas.width=Math.round(rect.width*dpr);this.canvas.height=Math.round(rect.height*dpr);this.ctx.setTransform(dpr,0,0,dpr,0,0);this.render(); }
@@ -146,7 +163,17 @@
           if(this.settings.stopOut&&!this.drag){const outside=this.nodes.some(n=>{const p=this.project(n);return !p.visible||p.x<0||p.x>this.width||p.y<0||p.y>this.height;});if(outside)this.fit();}
         }
       }else this.accumulator=0;
-      this.render();requestAnimationFrame(this.loop);
+      this.render();this.countFrame(now);requestAnimationFrame(this.loop);
+    }
+    countFrame(now) {
+      if(document.hidden){this.fpsStart=null;this.fpsFrames=0;return;}
+      if(this.fpsStart===null){this.fpsStart=now;this.fpsFrames=0;return;}
+      this.fpsFrames++;
+      const elapsed=now-this.fpsStart;
+      if(elapsed>=500){
+        this.fpsDisplay.textContent=`FPS: ${Math.round(1000*this.fpsFrames/elapsed)}`;
+        this.fpsStart=now;this.fpsFrames=0;
+      }
     }
     hit(x,y) {return [...this.nodes].sort((a,b)=>b.z-a.z).find(n=>{const p=n.screen;return p?.visible && !(this.settings.noBalls&&n.type===2) && Math.abs(x-p.x)<=Math.max(5,p.w/2)&&Math.abs(y-p.y)<=Math.max(5,p.h/2);})||null;}
     local(e){const r=this.canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
@@ -154,21 +181,39 @@
     bindEvents(){
       const c=this.canvas;
       c.addEventListener('contextmenu',e=>e.preventDefault());
-      c.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==2)return;const p=this.local(e),node=this.hit(p.x,p.y),prev=this.selected;this.selected=node;
+      c.addEventListener('pointerdown',e=>{if(this.drag||(e.button!==0&&e.button!==2))return;const p=this.local(e),node=this.hit(p.x,p.y),prev=this.selected;this.selected=node;
         if(node){if(e.ctrlKey||e.metaKey){if(!this.connect(prev,node))node.fixed=!node.fixed;}if(e.shiftKey)node.wireframe=!node.wireframe;if(e.altKey)node.type=node.type%6+1;}
         else {if(e.ctrlKey||e.metaKey)for(const n of this.nodes)n.fixed=!n.fixed;if(e.shiftKey)for(const n of this.nodes)n.wireframe=!n.wireframe;}
-        this.drag={node,x:p.x,y:p.y,button:e.button,alt:e.altKey};c.setPointerCapture(e.pointerId);c.focus({preventScroll:true});this.updateStatus();e.preventDefault();});
-      c.addEventListener('pointermove',e=>{if(!this.drag)return;const p=this.local(e),d=this.drag,dx=p.x-d.x,dy=p.y-d.y;d.x=p.x;d.y=p.y;
-        if(d.node){const k=this.project(d.node).k;if(d.button===2){d.node.z=clamp(d.node.z-dy/k*2,this.cameraZ-this.cameraDepth*2,this.cameraZ+this.cameraDepth-50);}else{d.node.x+=dx/k;d.node.y+=dy/k;}d.node.dx=d.node.dy=d.node.dz=0;}
-        else if(d.alt||e.altKey||d.button===2){this.rotate(dy*.012,dx*.012,0);}else{this.panX+=dx;this.panY+=dy;}this.updateStatus();});
-      const end=()=>{this.drag=null;};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
+        this.drag={node,x:p.x,y:p.y,button:e.button,alt:e.altKey,pointerId:e.pointerId,moved:false,pivot:this.centroid(),origin:node?{x:node.x,y:node.y,z:node.z}:null};c.setPointerCapture(e.pointerId);c.focus({preventScroll:true});this.updateStatus();e.preventDefault();});
+      c.addEventListener('pointermove',e=>{const d=this.drag;if(!d||d.pointerId!==e.pointerId)return;const p=this.local(e),dx=p.x-d.x,dy=p.y-d.y;d.x=p.x;d.y=p.y;
+        if(!dx&&!dy)return;d.moved=true;
+        if(d.node){
+          // The applet moves a picked node along Z by horizontal mouse motion only.
+          if(d.button===2){d.node.z+=dx;}else{const k=this.project(d.node).k;d.node.x+=dx/k;d.node.y+=dy/k;}
+          d.node.dx=d.node.dy=d.node.dz=0;
+        }else if(d.alt&&d.button===2){this.turnOriginal(0,0,dx/200,d.pivot);}
+        else if(d.alt){this.turnOriginal(dy/100,dx/100,0,d.pivot);}
+        else if(d.button===2){this.shift(0,0,dx);}
+        else if(this.nodes.length){
+          // Original Shift3D uses the projection coefficient of the farthest node.
+          const far=this.nodes.reduce((a,b)=>a.z<b.z?a:b);const k=this.project(far).k;this.shift(dx/k,dy/k,0);
+        }this.updateStatus();});
+      const end=e=>{const d=this.drag;if(!d||d.pointerId!==e.pointerId)return;this.drag=null;
+        if(e.type==='pointerup'&&d.button===2&&!d.node&&!d.moved)this.addNode({x:d.x,y:d.y});
+      };c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
       c.addEventListener('dblclick',e=>{const p=this.local(e);const n=this.hit(p.x,p.y);if(n){this.selected=n;n.toolTipped=!n.toolTipped;this.updateStatus();}});
-      c.addEventListener('wheel',e=>{e.preventDefault();this.zoom=clamp(this.zoom*Math.exp(-e.deltaY*.0015),.08,8);},{passive:false});
+      c.addEventListener('wheel',e=>{e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?this.height:1);this.shift(0,0,-dy*.5);},{passive:false});
       c.addEventListener('keydown',e=>this.key(e));
+      // F also works before clicking the graph; never steal Ctrl+F or text input.
+      document.addEventListener('keydown',e=>{
+        if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;
+        if(e.code==='KeyF'||e.key.toLowerCase()==='f'){e.preventDefault();if(!e.repeat)this.fpsDisplay.hidden=!this.fpsDisplay.hidden;}
+      });
+      document.addEventListener('visibilitychange',()=>{this.fpsStart=null;this.fpsFrames=0;this.fpsDisplay.textContent='FPS: --';});
     }
     key(e){const n=this.selected,step=e.shiftKey?1:e.ctrlKey||e.metaKey?100:10,targets=n?[n]:this.nodes;let handled=true;
-      if(e.key==='Tab'){if(this.nodes.length){let i=this.nodes.indexOf(n);this.selected=this.nodes[i<0?(e.shiftKey?this.nodes.length-1:0):(i+(e.shiftKey?-1:1)+this.nodes.length)%this.nodes.length];}}
-      else if(e.key==='Escape'){this.selected=null;}
+      if(e.key==='Tab'){if(this.nodes.length){let i=this.nodes.indexOf(n);this.selected=this.nodes[i<0?0:(i+(e.shiftKey?-1:1)+this.nodes.length)%this.nodes.length];}}
+      else if(e.key==='Escape'){if(this.drag?.node&&this.drag.moved){Object.assign(this.drag.node,this.drag.origin);this.drag=null;}this.selected=null;}
       else if(e.key==='Delete'||e.key==='Backspace'){this.deleteSelected();}
       else if(e.key==='Enter'){this.editSelected();}
       else if(/^[1-6]$/.test(e.key)){if(n)n.type=+e.key;}
@@ -177,7 +222,9 @@
       else if(e.key==='ArrowLeft')this.shift(-step,0,0,targets);else if(e.key==='ArrowRight')this.shift(step,0,0,targets);
       else if(e.key==='ArrowUp')this.shift(0,-step,0,targets);else if(e.key==='ArrowDown')this.shift(0,step,0,targets);
       else if(e.key==='Home')this.shift(0,0,step,targets);else if(e.key==='End')this.shift(0,0,-step,targets);
-      else if(e.key==='PageUp')this.rotate(0,-step*.01,0);else if(e.key==='PageDown')this.rotate(0,step*.01,0);
+      else if(e.key==='PageUp'){if(!n)this.turnOriginal(step*Math.PI/200,0,0);}
+      else if(e.key==='PageDown'){if(!n)this.turnOriginal(0,step*Math.PI/200,0);}
+      else if(e.key==='*'||e.key==='/'){if(!n)this.turnOriginal(0,0,(e.key==='*'?1:-1)*step*Math.PI/200);}
       else if(e.key===' '){this.togglePause();}else handled=false;
       if(handled){e.preventDefault();this.updateStatus();}
     }
@@ -191,11 +238,11 @@
       const nums=document.createElement('div');nums.className='vau-settings-numbers';for(const [key,label,min,max] of [['dissipation','Dissipation',1,100],['repelation','Repelation',0,100],['flexibility','Flexibility',.5,1000]]){const l=document.createElement('label'),i=document.createElement('input');i.type='number';i.min=min;i.max=max;i.step='any';i.addEventListener('change',()=>{if(i.value!==''&&Number.isFinite(+i.value))this.settings[key]=clamp(+i.value,min,max);i.value=this.settings[key];});l.append(document.createTextNode(label),i);nums.append(l);this.inputs[key]=i;}
       const actions=document.createElement('div');actions.className='vau-actions';
       actions.append(this.button('Scramble',()=>{for(const n of this.nodes){n.x=rand(200);n.y=rand(140);n.z=rand(140);n.dx=n.dy=n.dz=0;}this.fit();}),this.button('Z = 0',()=>{for(const n of this.nodes){n.z=0;n.dz=0;}}),this.button('Line up',()=>{this.nodes.forEach((n,i)=>{n.x=(i%15-7)*22;n.y=(Math.floor(i/15)-(Math.ceil(this.nodes.length/15)-1)/2)*22;n.z=0;n.dx=n.dy=n.dz=0;});this.fit();}),this.button('Add node',()=>this.addNode()),this.button('Edit node',()=>this.editSelected()),this.button('Delete node',()=>this.deleteSelected()),this.button('Reset',()=>this.reset()));
-      const hint=document.createElement('small');hint.textContent='Ctrl-click connects/disconnects the previous selection (or toggles fixed); Shift-click toggles wireframe; Alt-click changes type. Double-click a ball to toggle its label. Fix stops forces; Pause also stops rotation. Wheel zooms.';
+      const hint=document.createElement('small');hint.textContent='Ctrl-click connects/disconnects the previous selection (or toggles fixed); Shift-click toggles wireframe; Alt-click changes type. Right-drag horizontally moves along Z. Alt-drag rotates X/Y; Alt-right-drag rotates Z (on empty space). Double-click a ball to toggle its label. Fix stops forces; Pause also stops rotation. Wheel moves along Z; F toggles FPS.';
       panel.append(options,nums,actions,hint);this.host.append(panel);}
     syncSettings(){for(const [key,i] of Object.entries(this.inputs||{})){if(i.type==='checkbox')i.checked=this.settings[key];else i.value=this.settings[key];}if(this.pauseButton)this.pauseButton.textContent=this.paused?'Resume':'Pause';}
     updateStatus(){if(this.status){this.status.textContent=this.selected?`${this.selected.label}${this.selected.fixed?' (fixed)':''}`:`${this.nodes.length} nodes, ${this.edges.length} edges`;this.status.title=this.status.textContent;}}
-    addNode(){const label=window.prompt('Node name');if(!label?.trim())return;const name=label.trim();let id=name,i=2;while(this.nodes.some(n=>n.id===id))id=`${name} #${i++}`;const n=this.makeNode(id,1);n.label=name;this.selected=n;this.updateStatus();}
+    addNode(point=null){const label=window.prompt('Node name');if(!label?.trim())return;const name=label.trim();let id=name,i=2;while(this.nodes.some(n=>n.id===id))id=`${name} #${i++}`;const n=this.makeNode(id,1);if(point){n.z=this.centroid().z;const k=this.project(n).k;n.x=this.cameraX+(point.x-this.width/2)/k;n.y=this.cameraY+(point.y-this.height/2)/k;}n.label=name;this.selected=n;this.updateStatus();}
     editSelected(){if(!this.selected)return;const n=this.selected,label=window.prompt('Node name',n.label);if(label!==null&&label.trim())n.label=label.trim();this.updateStatus();}
     deleteSelected(){const n=this.selected;if(!n)return;this.nodes=this.nodes.filter(a=>a!==n);this.edges=this.edges.filter(e=>e.a!==n&&e.b!==n);this.selected=null;this.updateStatus();}
   }
