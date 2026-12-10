@@ -1,11 +1,11 @@
 /* AWT-inspired controls; the archived site stylesheet is unchanged. */
 .archive-missing { color: #d3d3ee; cursor: default; }
 .vau-graph { position: relative; width: 480px; max-width: 100%; margin: 0; color: #000; background: #c0c0c0; font: 12px Arial, sans-serif; text-align: left; box-sizing: border-box; border: 1px solid #444; }
-.vau-graph canvas { display: block; width: 100%; height: auto; aspect-ratio: 480 / 270; background: #8080c0; touch-action: none; cursor: crosshair; outline: none; }
+.vau-graph canvas { display: block; width: 100%; height: auto; aspect-ratio: 480 / 270; background: #8080c0; touch-action: none; cursor: default; outline: none; }
 .vau-graph canvas:focus-visible { outline: 2px solid #ffff80; outline-offset: -2px; }
 .vau-toolbar { display: flex; align-items: center; gap: 4px; padding: 3px; min-height: 23px; box-sizing: border-box; }
 .vau-status { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 2px 3px; }
-.vau-graph button { font: inherit; color: #000; background: #d4d4d4; border: 2px outset #ddd; border-radius: 0; padding: 3px 7px; cursor: pointer; white-space: nowrap; }
+.vau-graph button { font: inherit; color: #000; background: #d4d4d4; border: 2px outset #ddd; border-radius: 0; padding: 3px 7px; cursor: default; white-space: nowrap; }
 .vau-graph button:active { border-style: inset; }
 .vau-settings { padding: 8px; border-top: 1px solid #777; background: #c0c0c0; }
 .vau-settings[hidden] { display: none; }
@@ -30,3 +30,6 @@
 .maintbl > tbody > tr > .navcol { width: 1px; white-space: nowrap; }
 .maintbl > tbody > tr > .rightcol,
 .maintbl > tbody > tr > .view { width: auto; }
+
+/* Keep the standard arrow everywhere, including graph gestures and controls. */
+html, body, body * { cursor: default !important; }

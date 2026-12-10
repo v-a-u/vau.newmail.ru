@@ -115,7 +115,7 @@
         b.dx+=dx;b.dy+=dy;b.dz+=dz;a.dx-=dx;a.dy-=dy;a.dz-=dz;
       }
       // Original repulsion: sum r / |r|^3 for neighbors within 400, then normalize to repelation.
-      if(repelation!==0 && this.nodes.length>1000)this.repelTree(repelation);
+      if(repelation!==0 && this.nodes.length>=1000)this.repelTree(repelation);
       else if(repelation!==0)for(const a of this.nodes){let x=0,y=0,z=0;for(const b of this.nodes){if(a===b)continue;const dx=a.x-b.x,dy=a.y-b.y,dz=a.z-b.z,r2=dx*dx+dy*dy+dz*dz;
           if(r2<1e-12){x+=rand(1);y+=rand(1);z+=rand(1);}else if(r2<160000){const k=1/(r2*Math.sqrt(r2));x+=dx*k;y+=dy*k;z+=dz*k;}}
         const len=Math.hypot(x,y,z);if(len>0){const f=repelation/len;a.dx+=x*f;a.dy+=y*f;a.dz+=z*f;}}
@@ -209,7 +209,7 @@
         c.fillStyle='#8080c0';c.fillRect(0,0,this.canvas.width,this.canvas.height);c.restore();
       }
       if(!this.nodes.length)return;
-      if(this.nodes.length>1000){this.renderLarge();return;}
+      if(this.nodes.length>=1000){this.renderLarge();return;}
       const sorted=[...this.nodes].sort((a,b)=>a.z-b.z),min=sorted[0].z,max=sorted.at(-1).z,range=max-min+1;
       const projected=new Map(this.nodes.map(n=>[n,this.project(n)]));
       // Draw the edge before its nearer endpoint, like the applet's depth-ordered painter.
@@ -256,7 +256,7 @@
     loop(now) {
       const elapsed=Math.min(80,now-this.lastTime);this.lastTime=now;this.accumulator+=elapsed;
       if(!this.paused && !document.hidden) {
-        const large=this.nodes.length>1000;
+        const large=this.nodes.length>=1000;
         let count=0;while(this.accumulator>=15 && count++<(large?1:4)){
           const dt=large?Math.min(this.accumulator,80):15;this.accumulator=large?0:this.accumulator-15;
           if(!large)this.relax();else if(now-(this.lastPhysics||0)>=100){this.relax();this.lastPhysics=performance.now();}
