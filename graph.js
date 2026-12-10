@@ -91,7 +91,9 @@
     rotate(ax,ay,az) {
       const p=this.centroid(), sx=Math.sin(ax),cx=Math.cos(ax),sy=Math.sin(ay),cy=Math.cos(ay),sz=Math.sin(az),cz=Math.cos(az);
       const rot=(x,y,z)=>{let y1=y*cx-z*sx,z1=y*sx+z*cx;let x1=x*cy+z1*sy,z2=z1*cy-x*sy;return [x1*cz-y1*sz,x1*sz+y1*cz,z2];};
-      for(const n of this.nodes){const v=rot(n.x-p.x,n.y-p.y,n.z-p.z);[n.x,n.y,n.z]=[v[0]+p.x,v[1]+p.y,v[2]+p.z];[n.dx,n.dy,n.dz]=rot(n.dx,n.dy,n.dz);}
+      // GraphPanel.Turn3D skips only the node currently held by the mouse.
+      const held=this.drag?.node;
+      for(const n of this.nodes){if(n===held)continue;const v=rot(n.x-p.x,n.y-p.y,n.z-p.z);[n.x,n.y,n.z]=[v[0]+p.x,v[1]+p.y,v[2]+p.z];[n.dx,n.dy,n.dz]=rot(n.dx,n.dy,n.dz);}
     }
     // GraphPanel.Turn3D: yaw, then pitch (positive toward screen Y), then roll.
     // The old mouse handler uses the centroid captured at mouse-down.
@@ -260,7 +262,8 @@
           if(!large)this.relax();else if(now-(this.lastPhysics||0)>=100){this.relax();this.lastPhysics=performance.now();}
           if(this.settings.random){for(const n of this.nodes)if(!n.fixed&&Math.random()<.03){n.x+=rand(10);n.y+=rand(10);n.z+=rand(10);}}
           if(this.settings.follow&&!this.drag){const center=this.centroid();this.cameraX=center.x;this.cameraY=center.y;this.cameraZ=center.z;}
-          if(this.settings.turn&&!this.drag){const t=dt/15;this.rotate(.003*t,.012*t,.0015*t);}
+          // Turn is independent of pointer gestures, as in the original applet.
+          if(this.settings.turn){const t=dt/15;this.rotate(.003*t,.012*t,.0015*t);}
           if(this.settings.stopOut&&!this.drag){const outside=this.nodes.some(n=>{const p=this.project(n);return !p.visible||p.x<0||p.x>this.width||p.y<0||p.y>this.height;});if(outside)this.fit();}
         }
       }else this.accumulator=0;
